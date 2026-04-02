@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>미니타겟게임</title>
+    <style>
+        body {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle, #4b0082, #000000);
+        }
+
+        #game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #game-area {
+            position: relative;
+            width: 600px;
+            height: 450px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 4px dashed #ff69b4;
+            border-radius: 15px;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+
+        #game-area::before {
+            content: '🐶❓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 120px;
+            opacity: 0.1;
+            z-index: 0;
+        }
+
+        .target {
+            position: absolute;
+            font-size: 40px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+
+        /* '하 하' 메시지 스타일 */
+        #laugh-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            font-weight: bold;
+            color: #ff0000;
+            text-shadow: 0 0 15px #000;
+            display: none; /* 기본은 숨김 */
+            z-index: 100;
+            pointer-events: none; /* 메시지 때문에 클릭이 방해받지 않게 설정 */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <h1>🐾 미니타겟게임 🐾</h1>
+        <div>
+            <span style="font-size: 1.5rem;">남은 시간: <span id="time">60</span>초</span> | 
+            <span style="font-size: 1.5rem;">점수: <span id="score">0</span>점</span>
+        </div>
+    </div>
+
+    <div id="game-area"></div>
+    <div id="laugh-text">하 하</div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const laughText = document.getElementById('laugh-text');
+
+        let score = 0;
+        let timeLeft = 60;
+        let gameActive = true;
+        let timerInterval;
+
+        function getRandomPosition() {
+            const x = Math.random() * (gameArea.clientWidth - 50);
+            const y = Math.random() * (gameArea.clientHeight - 50);
+            return { x, y };
+        }
+
+        function showLaugh() {
+            laughText.style.display = 'block';
+            setTimeout(() => {
+                laughText.style.display = 'none';
+            }, 1000); // 1초 뒤에 사라짐
+        }
+
+        function createEmoji(type, isHeart) {
+            const pos = getRandomPosition();
+            const target = document.createElement('div');
+            target.className = 'target';
+            target.innerText = type;
+            target.style.left = `${pos.x}px`;
+            target.style.top = `${pos.y}px`;
+
+            target.onclick = (e) => {
+                e.stopPropagation();
+                if (!gameActive) return;
+
+                if (isHeart) {
+                    score += 5;
+                    updateGameUI();
+                } else {
+                    score = 0; // 점수 초기화
+                    scoreDisplay.innerText = score;
+                    showLaugh(); // '하 하' 메시지 표시
+                    nextStage(); // 메시지는 떠있어도 타겟은 바로 새로고침
+                }
+            };
+            gameArea.appendChild(target);
+        }
+
+        function nextStage() {
+            if (!gameActive) return;
+            gameArea.innerHTML = '';
+
+            createEmoji('💛', true);
+            for (let i = 0; i < 3; i++) {
+                createEmoji('👋', false);
+            }
+        }
+
+        function updateGameUI() {
+            scoreDisplay.innerText = score;
+            nextStage();
+        }
+
+        function startGame() {
+            nextStage();
+            timerInterval = setInterval(() => {
+                if (gameActive) {
+                    timeLeft--;
+                    timeDisplay.innerText = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        gameActive = false;
+                        alert("시간 종료! 최종 점수: " + score);
+                        gameArea.innerHTML = '';
+                    }
+                }
+            }, 1000);
+        }
+
+        startGame();
+    </script>
+</body>
+</html>

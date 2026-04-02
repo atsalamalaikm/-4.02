@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Sisyphus: The Void</title>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #444;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #game-header { text-align: center; margin-bottom: 20px; }
+        #game-area {
+            position: relative;
+            width: 600px;
+            height: 450px;
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid #1a1a1a;
+            overflow: hidden;
+        }
+
+        .target {
+            position: absolute;
+            font-size: 30px;
+            cursor: pointer;
+            user-select: none;
+            transition: opacity 0.3s;
+        }
+
+        #laugh-text {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
+            color: #300;
+            display: none;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .status-bar { font-size: 1.2rem; letter-spacing: -1px; }
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <h1 style="color: #222;">무의미한 축적</h1>
+        <div class="status-bar">
+            소멸까지: <span id="time">60</span>s | 
+            남겨진 미련: <span id="score">0</span>
+        </div>
+    </div>
+
+    <div id="game-area"></div>
+    <div id="laugh-text">하 하</div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const laughText = document.getElementById('laugh-text');
+
+        let score = 0;
+        let timeLeft = 60;
+        let gameActive = true;
+
+        // 1. 엔트로피 법칙: 1초마다 점수가 1점씩 소멸함 (최저 0점)
+        setInterval(() => {
+            if (gameActive && score > 0) {
+                score--;
+                scoreDisplay.innerText = score;
+            }
+        }, 1000);
+
+        function showLaugh() {
+            laughText.style.display = 'block';
+            setTimeout(() => laughText.style.display = 'none', 1000);
+        }
+
+        function createEmoji(type, role) {
+            const x = Math.random() * (gameArea.clientWidth - 40);
+            const y = Math.random() * (gameArea.clientHeight - 40);
+            const target = document.createElement('div');
+            target.className = 'target';
+            target.innerText = type;
+            target.style.left = `${x}px`;
+            target.style.top = `${y}px`;
+
+            target.onclick = (e) => {
+                e.stopPropagation();
+                if (!gameActive) return;
+
+                if (role === 'hope') {
+                    // 2. 거짓된 희망: 30% 확률로 점수가 오르지 않음
+                    if (Math.random() > 0.3) {
+                        score += 5;
+                    } else {
+                        // 가짜 하트를 누르면 시간 소멸
+                        timeLeft = Math.max(0, timeLeft - 2);
+                    }
+                } else {
+                    // 비극: 모든 노력이 수포로 돌아감
+                    score = 0;
+                    showLaugh();
+                }
+                updateGameUI();
+            };
+            gameArea.appendChild(target);
+        }
+
+        function nextStage() {
+            if (!gameActive) return;
+            gameArea.innerHTML = '';
+
+            // 하트 1개 생성
+            createEmoji('💛', 'hope');
+
+            // 3. 비극의 증식: 점수가 높을수록 방해꾼(👋)이 더 많이 나타남 (최대 10개)
+            const trapCount = Math.min(3 + Math.floor(score / 10), 10);
+            for (let i = 0; i < trapCount; i++) {
+                createEmoji('👋', 'trap');
+            }
+        }
+
+        function updateGameUI() {
+            scoreDisplay.innerText = score;
+            nextStage();
+        }
+
+        function startGame() {
+            nextStage();
+            const timerInterval = setInterval(() => {
+                if (gameActive) {
+                    timeLeft--;
+                    timeDisplay.innerText = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        gameActive = false;
+                        gameArea.innerHTML = '';
+                        // 4. 시시포스의 결말: 결국 남는 것은 아무것도 없음
+                        alert("시간이 당신을 삼켰습니다. 남겨진 미련은 0으로 회귀합니다.");
+                        score = 0;
+                        scoreDisplay.innerText = 0;
+                    }
+                }
+            }, 1000);
+        }
+
+        startGame();
+    </script>
+</body>
+</html>

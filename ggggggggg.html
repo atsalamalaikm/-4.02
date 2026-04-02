@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>미니타겟게임</title>
+    <style>
+        body {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle, #4b0082, #000000);
+        }
+
+        #game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #game-area {
+            position: relative;
+            width: 500px;
+            height: 400px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 4px dashed #ff69b4;
+            border-radius: 15px;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+
+        #game-area::before {
+            content: '🐶❓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
+            opacity: 0.1;
+            z-index: 0;
+        }
+
+        .target {
+            position: absolute;
+            font-size: 40px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <h1>🐾 미니타겟게임 🐾</h1>
+        <div>
+            <span style="font-size: 1.5rem;">남은 시간: <span id="time">30</span>초</span> | 
+            <span style="font-size: 1.5rem;">점수: <span id="score">0</span>점</span>
+        </div>
+    </div>
+
+    <div id="game-area"></div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+
+        let score = 0;
+        let timeLeft = 30;
+        let gameActive = true;
+        let timerInterval;
+
+        function getRandomPosition() {
+            const x = Math.random() * (gameArea.clientWidth - 50);
+            const y = Math.random() * (gameArea.clientHeight - 50);
+            return { x, y };
+        }
+
+        function createEmoji(type, x, y, onClickHandler) {
+            const target = document.createElement('div');
+            target.className = 'target';
+            target.innerText = type;
+            target.style.left = `${x}px`;
+            target.style.top = `${y}px`;
+            target.onclick = (e) => {
+                e.stopPropagation();
+                onClickHandler();
+            };
+            gameArea.appendChild(target);
+        }
+
+        function nextStage() {
+            if (!gameActive) return;
+            gameArea.innerHTML = '';
+
+            const heartPos = getRandomPosition();
+            createEmoji('💛', heartPos.x, heartPos.y, () => {
+                score += 5;
+                updateGameUI();
+            });
+
+            let trapPos = getRandomPosition();
+            while (Math.abs(heartPos.x - trapPos.x) < 70 && Math.abs(heartPos.y - trapPos.y) < 70) {
+                trapPos = getRandomPosition();
+            }
+
+            createEmoji('👋', trapPos.x, trapPos.y, () => {
+                score = 0; // 손 흔들면 원점
+                updateGameUI();
+            });
+        }
+
+        function updateGameUI() {
+            scoreDisplay.innerText = score;
+            nextStage(); // 40점 제한 없이 바로 다음 타겟 생성
+        }
+
+        function startGame() {
+            nextStage();
+            timerInterval = setInterval(() => {
+                if (gameActive) {
+                    timeLeft--;
+                    timeDisplay.innerText = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        gameActive = false;
+                        alert("시간 종료! 최종 점수: " + score);
+                        gameArea.innerHTML = '';
+                    }
+                }
+            }, 1000);
+        }
+
+        startGame();
+    </script>
+</body>
+</html>

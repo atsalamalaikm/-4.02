@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>미니타겟게임</title>
+    <style>
+        /* 기묘한 강아지 테마 CSS */
+        body {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            /* 기묘한 분위기를 위한 그라데이션 */
+            background: radial-gradient(circle, #4b0082, #000000);
+        }
+
+        #game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #game-area {
+            position: relative;
+            width: 500px;
+            height: 400px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 4px dashed #ff69b4; /* 기묘한 핑크 점선 */
+            border-radius: 15px;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+
+        /* 기묘한 강아지 배경 이미지 효과 (가상) */
+        #game-area::before {
+            content: '🐶❓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
+            opacity: 0.1;
+            z-index: 0;
+        }
+
+        .target {
+            position: absolute;
+            font-size: 40px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+
+        .target:active {
+            transform: scale(0.8);
+        }
+
+        #message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 50px;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 2px 2px 10px #ff0000;
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-header">
+        <h1>🐾 미니타겟게임 🐾</h1>
+        <div>
+            <span style="font-size: 1.5rem;">남은 시간: <span id="time">30</span>초</span> | 
+            <span style="font-size: 1.5rem;">점수: <span id="score">0</span>점</span>
+        </div>
+    </div>
+
+    <div id="game-area"></div>
+
+    <div id="message">축하합니다! 🎉</div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const message = document.getElementById('message');
+
+        let score = 0;
+        let timeLeft = 30;
+        let gameActive = true;
+        let timerInterval;
+
+        // 랜덤 위치 반환 함수
+        function getRandomPosition() {
+            const x = Math.random() * (gameArea.clientWidth - 50);
+            const y = Math.random() * (gameArea.clientHeight - 50);
+            return { x, y };
+        }
+
+        // 개별 타겟(이모티콘) 생성 함수
+        function createEmoji(type, x, y, onClickHandler) {
+            const target = document.createElement('div');
+            target.className = 'target';
+            target.innerText = type;
+            target.style.left = `${x}px`;
+            target.style.top = `${y}px`;
+            target.onclick = onClickHandler;
+            gameArea.appendChild(target);
+        }
+
+        // 스테이지 생성 함수 (하트와 손을 항상 같이 생성)
+        function nextStage() {
+            if (!gameActive) return;
+
+            // 기존 타겟 제거
+            gameArea.innerHTML = '';
+
+            // 1. 하트 위치 지정 및 생성
+            const heartPos = getRandomPosition();
+            createEmoji('💛', heartPos.x, heartPos.y, function() {
+                score += 5; // 점수 추가
+                updateGameUI();
+            });
+
+            // 2. 손 흔드는 이모티콘 위치 지정 및 생성 (겹치지 않게 확률적 배치)
+            // 간단하게 겹치지 않게 하기 위해 위치를 다시 잡습니다.
+            let trapPos = getRandomPosition();
+            
+            // 너무 가까우면 다시 잡음 (최소 60px 거리 유지)
+            while (Math.abs(heartPos.x - trapPos.x) < 60 && Math.abs(heartPos.y - trapPos.y) < 60) {
+                trapPos = getRandomPosition();
+            }
+
+            createEmoji('👋', trapPos.x, trapPos.y, function() {
+                score = 0; // 점수 초기화
+                updateGameUI();
+            });
+        }
+
+        // 점수와 UI 업데이트 및 승리 체크
+        function updateGameUI() {
+            scoreDisplay.innerText = score;
+
+            // 40점 도달 체크
+            if (score >= 40) {
+                winGame();
+            } else {
+                nextStage(); // 다음 스테이지로
+            }
+        }
+
+        // 승리 처리
+        function winGame() {
+            gameActive = false;
+            message.style.display = 'block';
+            gameArea.innerHTML = ''; // 화면 비우기
+            clearInterval(timerInterval); // 타이머 멈춤
+        }
+
+        // 게임 시작 및 타이머 설정
+        function startGame() {
+            nextStage();
+            
+            timerInterval = setInterval(() => {
+                if (gameActive) {
+                    timeLeft--;
+                    timeDisplay.innerText = timeLeft;
+
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        gameActive = false;
+                        alert("게임 종료! 최종 점수: " + score);
+                        gameArea.innerHTML = ''; // 게임 오버 시 타겟 제거
+                    }
+                }
+            }, 1000);
+        }
+
+        // 시작
+        startGame();
+    </script>
+</body>
+</html>
